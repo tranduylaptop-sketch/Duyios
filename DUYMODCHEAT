@@ -1,0 +1,320 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local CoreGui = game:GetService("CoreGui")
+local StarterGui = game:GetService("StarterGui")
+local LocalPlayer = Players.LocalPlayer
+
+-- ===================================================
+-- 1. HÀM KIỂM TRA MÃ KEY & XÁC ĐỊNH THỜI HẠN
+-- ===================================================
+local function validateKey(key)
+    if not key or key == "" then return false, "Vui lòng nhập Key!", "" end
+    
+    key = string.upper(string.gsub(key, "%s+", ""))
+
+    -- 1. Check Key Vĩnh Viễn
+    if string.match(key, "^DUYIOS%-[A-Z0-9]+%-PERM$") then
+        return true, "Kích hoạt thành công!", "VIP Vĩnh Viễn"
+    end
+    
+    -- 2. Check Key Theo Thời Hạn
+    local prefix, randPart, timeHex = string.match(key, "^(DUYIOS)%-([A-Z0-9]+)%-([A-Z0-9]+)$")
+    if prefix and randPart and timeHex then
+        local expireTimestamp = tonumber(timeHex, 16)
+        if expireTimestamp then
+            if os.time() <= expireTimestamp then
+                local remainingSec = expireTimestamp - os.time()
+                local remainingDays = math.ceil(remainingSec / 86400)
+                local timeStr = string.format("Còn %d ngày", remainingDays)
+                return true, "Kích hoạt thành công!", timeStr
+            else
+                return false, "Key này đã hết hạn!", ""
+            end
+        end
+    end
+    
+    return false, "Key không hợp lệ!", ""
+end
+
+-- ===================================================
+-- 2. GIAO DIỆN NHẬP KEY (KEY SYSTEM UI)
+-- ===================================================
+local KeyGui = Instance.new("ScreenGui", CoreGui)
+KeyGui.Name = "DuyIOS_KeySystem"
+
+local KeyFrame = Instance.new("Frame", KeyGui)
+KeyFrame.Size = UDim2.new(0, 310, 0, 210)
+KeyFrame.Position = UDim2.new(0.5, -155, 0.4, -105)
+KeyFrame.BackgroundColor3 = Color3.fromRGB(20, 22, 28)
+KeyFrame.Active = true
+KeyFrame.Draggable = true
+Instance.new("UICorner", KeyFrame).CornerRadius = UDim.new(0, 10)
+
+local KeyStroke = Instance.new("UIStroke", KeyFrame)
+KeyStroke.Color = Color3.fromRGB(0, 170, 255)
+KeyStroke.Thickness = 1.5
+
+local KeyTitle = Instance.new("TextLabel", KeyFrame)
+KeyTitle.Size = UDim2.new(1, 0, 0, 42)
+KeyTitle.Text = "🔑 DUY IOS - KEY SYSTEM"
+KeyTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+KeyTitle.BackgroundColor3 = Color3.fromRGB(28, 31, 40)
+KeyTitle.Font = Enum.Font.GothamBold
+KeyTitle.TextSize = 13
+Instance.new("UICorner", KeyTitle).CornerRadius = UDim.new(0, 10)
+
+local KeyInput = Instance.new("TextBox", KeyFrame)
+KeyInput.Size = UDim2.new(0.85, 0, 0, 38)
+KeyInput.Position = UDim2.new(0.075, 0, 0.28, 0)
+KeyInput.PlaceholderText = "Dán Key từ Admin Generator..."
+KeyInput.Text = ""
+KeyInput.TextColor3 = Color3.fromRGB(255, 255, 255)
+KeyInput.BackgroundColor3 = Color3.fromRGB(35, 39, 50)
+KeyInput.Font = Enum.Font.Code
+KeyInput.TextSize = 11
+Instance.new("UICorner", KeyInput).CornerRadius = UDim.new(0, 6)
+
+local StatusLabel = Instance.new("TextLabel", KeyFrame)
+StatusLabel.Size = UDim2.new(0.85, 0, 0, 20)
+StatusLabel.Position = UDim2.new(0.075, 0, 0.49, 0)
+StatusLabel.Text = ""
+StatusLabel.TextColor3 = Color3.fromRGB(255, 70, 70)
+StatusLabel.BackgroundTransparency = 1
+StatusLabel.Font = Enum.Font.Gotham
+StatusLabel.TextSize = 11
+
+local SubmitBtn = Instance.new("TextButton", KeyFrame)
+SubmitBtn.Size = UDim2.new(0.85, 0, 0, 38)
+SubmitBtn.Position = UDim2.new(0.075, 0, 0.68, 0)
+SubmitBtn.Text = "KÍCH HOẠT SCRIPT"
+SubmitBtn.Font = Enum.Font.GothamBold
+SubmitBtn.TextSize = 12
+SubmitBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+SubmitBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
+Instance.new("UICorner", SubmitBtn).CornerRadius = UDim.new(0, 6)
+
+-- ===================================================
+-- 3. HÀM TẢI MENU (ĐÃ CHO PHÉP KÉO NÚT HIDE/SHOW)
+-- ===================================================
+local function loadMainScript(keyTimeInfo)
+    KeyGui:Destroy()
+
+    task.spawn(function()
+        repeat
+            local success = pcall(function()
+                StarterGui:SetCore("SendNotification", {
+                    Title = "DUY IOS",
+                    Text = "Hạn Key: " .. keyTimeInfo,
+                    Duration = 5
+                })
+            end)
+            task.wait(0.5)
+        until success
+    end)
+
+    local ESP_Settings = { Enabled = true, ShowName = true, ShowHealth = true, ShowDistance = true }
+    local espObjects = {}
+
+    local MenuGui = Instance.new("ScreenGui", CoreGui)
+    MenuGui.Name = "ProModernESP_UI"
+
+    local MainFrame = Instance.new("Frame", MenuGui)
+    MainFrame.Size = UDim2.new(0, 230, 0, 305)
+    MainFrame.Position = UDim2.new(0.08, 0, 0.25, 0)
+    MainFrame.BackgroundColor3 = Color3.fromRGB(20, 22, 28)
+    MainFrame.Active = true
+    MainFrame.Draggable = true
+    Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 10)
+
+    local MainStroke = Instance.new("UIStroke", MainFrame)
+    MainStroke.Color = Color3.fromRGB(60, 65, 80)
+    MainStroke.Thickness = 1.5
+
+    local Title = Instance.new("TextLabel", MainFrame)
+    Title.Size = UDim2.new(1, 0, 0, 40)
+    Title.Text = "⚡ DUY IOS MENU"
+    Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+    Title.BackgroundColor3 = Color3.fromRGB(28, 31, 40)
+    Title.Font = Enum.Font.GothamBold
+    Title.TextSize = 14
+    Instance.new("UICorner", Title).CornerRadius = UDim.new(0, 10)
+
+    local KeyExpireLabel = Instance.new("TextLabel", MainFrame)
+    KeyExpireLabel.Size = UDim2.new(1, 0, 0, 20)
+    KeyExpireLabel.Position = UDim2.new(0, 0, 0, 42)
+    KeyExpireLabel.Text = "⏳ Key: " .. keyTimeInfo
+    KeyExpireLabel.TextColor3 = Color3.fromRGB(0, 255, 170)
+    KeyExpireLabel.BackgroundTransparency = 1
+    KeyExpireLabel.Font = Enum.Font.GothamBold
+    KeyExpireLabel.TextSize = 10
+
+    -- NÚT HIDE / SHOW ĐÃ ĐƯỢC THÊM TÍNH NĂNG KÉO THẢ (DRAGGABLE)
+    local ToggleBtn = Instance.new("TextButton", MenuGui)
+    ToggleBtn.Size = UDim2.new(0, 120, 0, 35)
+    ToggleBtn.Position = UDim2.new(0.08, 0, 0.18, 0)
+    ToggleBtn.Text = "👁️ HIDE / SHOW"
+    ToggleBtn.BackgroundColor3 = Color3.fromRGB(35, 39, 50)
+    ToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    ToggleBtn.Font = Enum.Font.GothamBold
+    ToggleBtn.TextSize = 12
+    ToggleBtn.Active = true
+    ToggleBtn.Draggable = true -- Bật chế độ di chuyển nút
+    Instance.new("UICorner", ToggleBtn).CornerRadius = UDim.new(0, 8)
+
+    local ToggleStroke = Instance.new("UIStroke", ToggleBtn)
+    ToggleStroke.Color = Color3.fromRGB(80, 90, 110)
+    ToggleStroke.Thickness = 1
+
+    ToggleBtn.MouseButton1Click:Connect(function()
+        MainFrame.Visible = not MainFrame.Visible
+    end)
+
+    local function createButton(name, yPos, settingKey)
+        local btn = Instance.new("TextButton", MainFrame)
+        btn.Size = UDim2.new(0.88, 0, 0, 38)
+        btn.Position = UDim2.new(0.06, 0, 0, yPos)
+        btn.Text = name .. ": ON"
+        btn.Font = Enum.Font.GothamBold
+        btn.TextSize = 12
+        btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        btn.BackgroundColor3 = Color3.fromRGB(0, 170, 120)
+        Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+
+        btn.MouseButton1Click:Connect(function()
+            ESP_Settings[settingKey] = not ESP_Settings[settingKey]
+            if ESP_Settings[settingKey] then
+                btn.Text = name .. ": ON"
+                btn.BackgroundColor3 = Color3.fromRGB(0, 170, 120)
+            else
+                btn.Text = name .. ": OFF"
+                btn.BackgroundColor3 = Color3.fromRGB(180, 45, 55)
+            end
+        end)
+    end
+
+    createButton("MASTER ESP", 70, "Enabled")
+    createButton("SHOW NAME", 120, "ShowName")
+    createButton("SHOW HEALTH", 170, "ShowHealth")
+    createButton("SHOW DISTANCE", 220, "ShowDistance")
+
+    -- Logic ESP
+    local function addESP(player)
+        if player == LocalPlayer then return end
+        local function setupChar(char)
+            if espObjects[player] then
+                for _, obj in pairs(espObjects[player]) do obj:Destroy() end
+            end
+            espObjects[player] = {}
+
+            local highlight = Instance.new("Highlight")
+            highlight.Adornee = char
+            highlight.FillColor = Color3.fromRGB(255, 50, 50)
+            highlight.FillTransparency = 0.6
+            highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+            highlight.OutlineTransparency = 0.2
+            highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+            highlight.Parent = CoreGui
+            table.insert(espObjects[player], highlight)
+
+            local head = char:WaitForChild("Head", 3)
+            if head then
+                local billboard = Instance.new("BillboardGui")
+                billboard.Adornee = head
+                billboard.Size = UDim2.new(0, 120, 0, 45)
+                billboard.StudsOffset = Vector3.new(0, 3, 0)
+                billboard.AlwaysOnTop = true
+                billboard.Parent = CoreGui
+                
+                local textLabel = Instance.new("TextLabel", billboard)
+                textLabel.Size = UDim2.new(1, 0, 0.5, 0)
+                textLabel.BackgroundTransparency = 1
+                textLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+                textLabel.TextStrokeTransparency = 0.2
+                textLabel.Font = Enum.Font.FredokaOne
+                textLabel.TextSize = 13
+                
+                local healthBg = Instance.new("Frame", billboard)
+                healthBg.Size = UDim2.new(0.9, 0, 0.15, 0)
+                healthBg.Position = UDim2.new(0.05, 0, 0.65, 0)
+                healthBg.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+                healthBg.BorderSizePixel = 0
+                Instance.new("UICorner", healthBg).CornerRadius = UDim.new(0, 4)
+                
+                local healthBar = Instance.new("Frame", healthBg)
+                healthBar.Size = UDim2.new(1, 0, 1, 0)
+                healthBar.BackgroundColor3 = Color3.fromRGB(50, 225, 100)
+                healthBar.BorderSizePixel = 0
+                Instance.new("UICorner", healthBar).CornerRadius = UDim.new(0, 4)
+                
+                table.insert(espObjects[player], billboard)
+                
+                local updater = RunService.RenderStepped:Connect(function()
+                    if not char or not char.Parent or not char:FindFirstChild("Humanoid") then return end
+                    local hum = char.Humanoid
+                    highlight.Enabled = ESP_Settings.Enabled
+                    billboard.Enabled = ESP_Settings.Enabled
+                    
+                    if ESP_Settings.Enabled then
+                        local distText = ""
+                        if ESP_Settings.ShowDistance and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") and char:FindFirstChild("HumanoidRootPart") then
+                            local dist = (LocalPlayer.Character.HumanoidRootPart.Position - char.HumanoidRootPart.Position).Magnitude
+                            distText = string.format(" [%dm]", math.floor(dist))
+                        end
+                        textLabel.Text = (ESP_Settings.ShowName and player.Name or "") .. distText
+                        textLabel.Visible = ESP_Settings.ShowName or ESP_Settings.ShowDistance
+                        
+                        if ESP_Settings.ShowHealth then
+                            healthBg.Visible = true
+                            healthBar.Size = UDim2.new(math.clamp(hum.Health / hum.MaxHealth, 0, 1), 0, 1, 0)
+                        else
+                            healthBg.Visible = false
+                        end
+                    end
+                end)
+                
+                local connObj = Instance.new("BindableEvent")
+                connObj.Event:Connect(function() updater:Disconnect() end)
+                table.insert(espObjects[player], connObj)
+            end
+        end
+
+        if player.Character then setupChar(player.Character) end
+        player.CharacterAdded:Connect(setupChar)
+    end
+
+    for _, p in pairs(Players:GetPlayers()) do addESP(p) end
+    Players.PlayerAdded:Connect(addESP)
+
+    Players.PlayerRemoving:Connect(function(player)
+        if espObjects[player] then
+            for _, obj in pairs(espObjects[player]) do
+                if obj:IsA("BindableEvent") then obj:Fire() end
+                obj:Destroy()
+            end
+            espObjects[player] = nil
+        end
+    end)
+end
+
+-- ===================================================
+-- 4. XỬ LÝ SỰ KIỆN KÍCH HOẠT KEY
+-- ===================================================
+SubmitBtn.MouseButton1Click:Connect(function()
+    local isValid, statusMsg, timeInfo = validateKey(KeyInput.Text)
+    if isValid then
+        StatusLabel.TextColor3 = Color3.fromRGB(50, 255, 100)
+        StatusLabel.Text = statusMsg
+        SubmitBtn.Text = "ĐANG TẢI MENU..."
+        SubmitBtn.BackgroundColor3 = Color3.fromRGB(0, 200, 100)
+        task.wait(0.8)
+        loadMainScript(timeInfo)
+    else
+        StatusLabel.TextColor3 = Color3.fromRGB(255, 70, 70)
+        StatusLabel.Text = statusMsg
+        SubmitBtn.Text = "THỬ LẠI"
+        SubmitBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+        task.wait(1.2)
+        SubmitBtn.Text = "KÍCH HOẠT SCRIPT"
+        SubmitBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
+    end
+end)
